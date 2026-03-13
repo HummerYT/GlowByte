@@ -1,0 +1,24 @@
+[2026-03-13T18:09:19.960+0000] {local_task_job_runner.py:120} INFO - ::group::Pre task execution logs
+[2026-03-13T18:09:19.992+0000] {taskinstance.py:2073} INFO - Dependencies all met for dep_context=non-requeueable deps ti=<TaskInstance: seasonal_model_training.deploy manual__2026-03-13T18:09:12.444369+00:00 [queued]>
+[2026-03-13T18:09:20.000+0000] {taskinstance.py:2073} INFO - Dependencies all met for dep_context=requeueable deps ti=<TaskInstance: seasonal_model_training.deploy manual__2026-03-13T18:09:12.444369+00:00 [queued]>
+[2026-03-13T18:09:20.001+0000] {taskinstance.py:2303} INFO - Starting attempt 1 of 2
+[2026-03-13T18:09:20.016+0000] {taskinstance.py:2327} INFO - Executing <Task(PythonOperator): deploy> on 2026-03-13 18:09:12.444369+00:00
+[2026-03-13T18:09:20.038+0000] {logging_mixin.py:188} WARNING - /home/***/.local/lib/python3.12/site-packages/***/task/task_runner/standard_task_runner.py:61 DeprecationWarning: This process (pid=230) is multi-threaded, use of fork() may lead to deadlocks in the child.
+[2026-03-13T18:09:20.038+0000] {standard_task_runner.py:63} INFO - Started process 231 to run task
+[2026-03-13T18:09:20.038+0000] {standard_task_runner.py:90} INFO - Running: ['***', 'tasks', 'run', 'seasonal_model_training', 'deploy', 'manual__2026-03-13T18:09:12.444369+00:00', '--job-id', '9', '--raw', '--subdir', 'DAGS_FOLDER/seasonal_model_dag.py', '--cfg-path', '/tmp/tmpl1u900xj']
+[2026-03-13T18:09:20.044+0000] {standard_task_runner.py:91} INFO - Job 9: Subtask deploy
+[2026-03-13T18:09:20.059+0000] {logging_mixin.py:188} WARNING - /home/***/.local/lib/python3.12/site-packages/***/settings.py:195 DeprecationWarning: The sql_alchemy_conn option in [core] has been moved to the sql_alchemy_conn option in [database] - the old setting has been used, but please update your config.
+[2026-03-13T18:09:20.102+0000] {task_command.py:426} INFO - Running <TaskInstance: seasonal_model_training.deploy manual__2026-03-13T18:09:12.444369+00:00 [running]> on host 39385b4c9f35
+[2026-03-13T18:09:20.214+0000] {taskinstance.py:2644} INFO - Exporting env vars: AIRFLOW_CTX_DAG_OWNER='ml_team' AIRFLOW_CTX_DAG_ID='seasonal_model_training' AIRFLOW_CTX_TASK_ID='deploy' AIRFLOW_CTX_EXECUTION_DATE='2026-03-13T18:09:12.444369+00:00' AIRFLOW_CTX_TRY_NUMBER='1' AIRFLOW_CTX_DAG_RUN_ID='manual__2026-03-13T18:09:12.444369+00:00'
+[2026-03-13T18:09:20.217+0000] {taskinstance.py:430} INFO - ::endgroup::
+[2026-03-13T18:09:20.238+0000] {seasonal_model_dag.py:159} INFO - Deploying model...
+[2026-03-13T18:09:20.254+0000] {seasonal_model_dag.py:87} INFO - Deploying model...
+[2026-03-13T18:09:20.260+0000] {seasonal_model_dag.py:97} INFO - Metadata saved to /opt/***/models/metadata.joblib
+[2026-03-13T18:09:20.260+0000] {seasonal_model_dag.py:98} INFO - Deployment successful with accuracy: 0.95
+[2026-03-13T18:09:20.261+0000] {seasonal_model_dag.py:162} INFO - Deployment successful
+[2026-03-13T18:09:20.262+0000] {python.py:237} INFO - Done. Returned value was: None
+[2026-03-13T18:09:20.262+0000] {taskinstance.py:441} INFO - ::group::Post task execution logs
+[2026-03-13T18:09:20.269+0000] {taskinstance.py:1205} INFO - Marking task as SUCCESS. dag_id=seasonal_model_training, task_id=deploy, execution_date=20260313T180912, start_date=20260313T180919, end_date=20260313T180920
+[2026-03-13T18:09:20.306+0000] {local_task_job_runner.py:240} INFO - Task exited with return code 0
+[2026-03-13T18:09:20.427+0000] {taskinstance.py:3482} INFO - 0 downstream tasks scheduled from follow-on schedule check
+[2026-03-13T18:09:20.430+0000] {local_task_job_runner.py:222} INFO - ::endgroup::

@@ -1,0 +1,168 @@
+name: dz_glowbyte
+
+services:
+  postgres:
+    image: postgres:13
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow"]
+      interval: 5s
+      retries: 5
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - ml-network
+    restart: unless-stopped
+
+  airflow-init:
+    image: apache/airflow:2.9.0
+    environment: &airflow-common-env
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+      AIRFLOW__CORE__FERNET_KEY: ""
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__WEBSERVER__RBAC: "true"
+      AIRFLOW__API__AUTH_BACKENDS: "airflow.api.auth.backend.basic_auth"
+      AIRFLOW__WEBSERVER__SECRET_KEY: "test_secret_key_123"
+      AIRFLOW__SCHEDULER__DAG_DIR_LIST_INTERVAL: 30
+      AIRFLOW__SCHEDULER__SCHEDULER_HEARTBEAT_SEC: 5
+      AIRFLOW__CORE__PARALLELISM: 32
+      AIRFLOW__CORE__DAG_CONCURRENCY: 16
+    user: "0:0"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/logs:/opt/airflow/logs
+      - ./airflow/models:/opt/airflow/models
+    networks:
+      - ml-network
+    entrypoint: /bin/bash
+    command: -c "airflow db upgrade && \
+                 airflow users create \
+                 --username airflow \
+                 --firstname Admin \
+                 --lastname User \
+                 --role Admin \
+                 --email admin@example.com \
+                 --password airflow"
+    restart: "no"
+
+  airflow-webserver:
+    image: apache/airflow:2.9.0
+    environment: *airflow-common-env
+    user: "0:0"
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/logs:/opt/airflow/logs
+      - ./airflow/models:/opt/airflow/models
+    networks:
+      - ml-network
+    command: webserver
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  airflow-scheduler:
+    image: apache/airflow:2.9.0
+    environment: *airflow-common-env
+    user: "0:0"
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/logs:/opt/airflow/logs
+      - ./airflow/models:/opt/airflow/models
+    networks:
+      - ml-network
+    command: scheduler
+    restart: unless-stopped
+
+  inference-service:
+    build:
+      context: ./inference_service
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    volumes:
+      - ./airflow/models:/opt/airflow/models:rw
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - ml-network
+
+  test-runner:
+    build:
+      context: .
+      dockerfile: tests/Dockerfile
+    profiles:
+      - tests
+    volumes:
+      - ./tests:/app/tests
+      - ./airflow/dags:/app/dags
+      - ./airflow/models:/app/models:rw
+    environment:
+      AIRFLOW_HOST: airflow-webserver
+      AIRFLOW_PORT: 8080
+      AIRFLOW_USER: airflow
+      AIRFLOW_PASSWORD: airflow
+    depends_on:
+      airflow-webserver:
+        condition: service_healthy
+      inference-service:
+        condition: service_healthy
+    networks:
+      - ml-network
+    command: >
+      sh -c "python /app/wait_for_services.py && pytest /app/tests/ -v --tb=short --maxfail=1"
+
+  locust:
+    build:
+      context: ./load_tests
+      dockerfile: Dockerfile
+    profiles:
+      - load-tests
+    ports:
+      - "8089:8089"
+    volumes:
+      - ./load_tests:/app/load_tests
+      - ./airflow/models:/app/models:rw
+    environment:
+      TARGET_HOST: http://inference-service:8000
+    depends_on:
+      inference-service:
+        condition: service_healthy
+    networks:
+      - ml-network
+
+volumes:
+  postgres-data:
+  airflow_logs:
+
+networks:
+  ml-network:
+    driver: bridge
